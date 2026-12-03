@@ -1,24 +1,69 @@
-from django.http import HttpResponse
+from django.db.models import F
+from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
+from django.views import generic
 
-from .models import Question
-
-
-def index(request):
-    latest_question_list = Question.objects.order_by("-pub_date")[:5]
-    context = {"latest_question_list": latest_question_list}
-    return render(request, "polls/index.html", context)
+from .models import Choice, Question
 
 
-def detail(request, question_id):
-    question = get_object_or_404(Question, pk=question_id)
-    return render(request, "polls/detail.html", {"question": question})
+# Generic views: Django already knows how to "show a list of objects" and
+# "show one object", so we only tell it which model/template to use instead
+# of writing the query + render() code by hand like in Part 3.
 
 
-def results(request, question_id):
-    response = "You're looking at the results of question %s."
-    return HttpResponse(response % question_id)
+# ListView -> renders a list of objects.
+class IndexView(generic.ListView):
+    template_name = "polls/index.html"
+    # The template loops over "latest_question_list", so we rename the
+    # default context variable (which would be "question_list").
+    context_object_name = "latest_question_list"
+
+    def get_queryset(self):
+        """Return the last five published questions."""
+        # "-pub_date" = newest first; [:5] = SQL LIMIT 5.
+        return Question.objects.order_by("-pub_date")[:5]
 
 
+# DetailView -> fetches ONE Question using the <pk> from the URL
+# (returns 404 automatically if it doesn't exist) and passes it to the
+# template as "question".
+class DetailView(generic.DetailView):
+    model = Question
+    template_name = "polls/detail.html"
+
+
+# Same as DetailView, but renders the results page (vote counts).
+class ResultsView(generic.DetailView):
+    model = Question
+    template_name = "polls/results.html"
+
+
+# Handles the POST request sent by the voting form in detail.html.
 def vote(request, question_id):
-    return HttpResponse("You're voting on question %s." % question_id)
+    question = get_object_or_404(Question, pk=question_id)
+    try:
+        # request.POST["choice"] is the id of the radio button the user picked.
+        selected_choice = question.choice_set.get(pk=request.POST["choice"])
+    except (KeyError, Choice.DoesNotExist):
+        # KeyError = no choice was selected; DoesNotExist = invalid id.
+        # Redisplay the question voting form with an error message.
+        return render(
+            request,
+            "polls/detail.html",
+            {
+                "question": question,
+                "error_message": "You didn't select a choice.",
+            },
+        )
+    else:
+        # F("votes") + 1 makes the DATABASE do the increment
+        # (UPDATE ... SET votes = votes + 1), which avoids a race condition
+        # when two users vote at the same time.
+        selected_choice.votes = F("votes") + 1
+        selected_choice.save()
+        # Always return an HttpResponseRedirect after successfully dealing
+        # with POST data. This prevents data from being posted twice if a
+        # user hits the Back button.
+        # reverse() builds the URL from its name: "/polls/<id>/results/".
+        return HttpResponseRedirect(reverse("polls:results", args=(question.id,)))
