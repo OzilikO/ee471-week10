@@ -1,5 +1,6 @@
 import datetime
 
+from django.contrib import admin
 from django.db import models
 from django.utils import timezone
 
@@ -24,6 +25,15 @@ class Question(models.Model):
     # Part 5 bug fix: the old version only checked ">= 1 day ago", so a
     # question dated in the FUTURE also returned True. Now pub_date must be
     # between (now - 1 day) and now.
+    # @admin.display (Part 7) controls how this method looks as an admin column:
+    #   boolean=True  -> shows a green check / red X icon instead of True/False
+    #   ordering      -> column becomes sortable, using the pub_date field
+    #   description   -> column header text
+    @admin.display(
+        boolean=True,
+        ordering="pub_date",
+        description="Published recently?",
+    )
     def was_published_recently(self):
         now = timezone.now()
         return now - datetime.timedelta(days=1) <= self.pub_date <= now
