@@ -17,7 +17,11 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import include, path
 
+# Root URLconf: Django checks these patterns top to bottom for every request.
 urlpatterns = [
+    # include(): any URL starting with "polls/" is passed to polls/urls.py
+    # (with "polls/" cut off), so the app manages its own URLs.
     path("polls/", include("polls.urls")),
+    # Built-in admin site at /admin/
     path("admin/", admin.site.urls),
 ]

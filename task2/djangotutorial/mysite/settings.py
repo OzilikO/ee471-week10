@@ -30,6 +30,8 @@ ALLOWED_HOSTS = []
 
 # Application definition
 
+# Apps active in this project. Our polls app is added here so Django finds
+# its models (for migrations), templates and admin registration.
 INSTALLED_APPS = [
     "polls.apps.PollsConfig",
     'django.contrib.admin',

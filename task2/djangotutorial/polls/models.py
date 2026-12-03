@@ -4,20 +4,34 @@ from django.db import models
 from django.utils import timezone
 
 
+# A model = one database table. Each class attribute = one column.
+# Django creates the table from this class via makemigrations + migrate.
+
+
 class Question(models.Model):
+    # CharField -> VARCHAR(200) column for the question text.
     question_text = models.CharField(max_length=200)
+    # DateTimeField -> datetime column; "date published" is the
+    # human-readable name shown in the admin.
     pub_date = models.DateTimeField("date published")
 
+    # __str__ controls how an object is displayed (shell, admin)
+    # e.g. <Question: What's up?> instead of <Question: Question object (1)>.
     def __str__(self):
         return self.question_text
 
+    # Custom method: True if the question was published in the last 24 hours.
     def was_published_recently(self):
         return self.pub_date >= timezone.now() - datetime.timedelta(days=1)
 
 
 class Choice(models.Model):
+    # ForeignKey -> each Choice belongs to ONE Question (many-to-one).
+    # on_delete=CASCADE: deleting a Question also deletes its Choices.
+    # It also gives Question a reverse lookup: question.choice_set.all()
     question = models.ForeignKey(Question, on_delete=models.CASCADE)
     choice_text = models.CharField(max_length=200)
+    # Vote counter, starts at 0.
     votes = models.IntegerField(default=0)
 
     def __str__(self):
