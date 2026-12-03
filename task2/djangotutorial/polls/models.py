@@ -21,8 +21,12 @@ class Question(models.Model):
         return self.question_text
 
     # Custom method: True if the question was published in the last 24 hours.
+    # Part 5 bug fix: the old version only checked ">= 1 day ago", so a
+    # question dated in the FUTURE also returned True. Now pub_date must be
+    # between (now - 1 day) and now.
     def was_published_recently(self):
-        return self.pub_date >= timezone.now() - datetime.timedelta(days=1)
+        now = timezone.now()
+        return now - datetime.timedelta(days=1) <= self.pub_date <= now
 
 
 class Choice(models.Model):

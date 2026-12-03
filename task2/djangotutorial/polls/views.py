@@ -2,6 +2,7 @@ from django.db.models import F
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views import generic
 
 from .models import Choice, Question
@@ -20,9 +21,15 @@ class IndexView(generic.ListView):
     context_object_name = "latest_question_list"
 
     def get_queryset(self):
-        """Return the last five published questions."""
+        """
+        Return the last five published questions (not including those set to be
+        published in the future).
+        """
+        # pub_date__lte = "pub_date <= now" -> hides future questions (Part 5).
         # "-pub_date" = newest first; [:5] = SQL LIMIT 5.
-        return Question.objects.order_by("-pub_date")[:5]
+        return Question.objects.filter(pub_date__lte=timezone.now()).order_by("-pub_date")[
+            :5
+        ]
 
 
 # DetailView -> fetches ONE Question using the <pk> from the URL
@@ -31,6 +38,14 @@ class IndexView(generic.ListView):
 class DetailView(generic.DetailView):
     model = Question
     template_name = "polls/detail.html"
+
+    def get_queryset(self):
+        """
+        Excludes any questions that aren't published yet.
+        """
+        # Without this, someone could open /polls/<id>/ of a future question
+        # by guessing its id. Now it returns 404 instead (Part 5).
+        return Question.objects.filter(pub_date__lte=timezone.now())
 
 
 # Same as DetailView, but renders the results page (vote counts).
